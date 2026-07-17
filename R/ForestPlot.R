@@ -209,23 +209,22 @@ ForestPlot <- function(effect_sizes, outcome_type, cumulative = "none", rob = NU
     )
   }
   
-  #Line at horizontal zero
   if (cumulative == "none") {
+    #Line at horizontal zero
     lines(
       x = x_limits,
       y = rep(0, times = 2)
     )
+    #Pooled labels
+    mtext(
+      text = c("Fixed effect", "Random effects"),
+      side = 2,
+      line = 1,
+      font = 1,
+      las = 1,
+      at = c(-1, -2)
+    )
   }
-  
-  #Pooled labels
-  mtext(
-    text = c("Fixed effect", "Random effects"),
-    side = 2,
-    line = 1,
-    font = 1,
-    las = 1,
-    at = c(-1, -2)
-  )
   
   outcome_measure <- switch(
     outcome_type,
