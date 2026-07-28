@@ -173,10 +173,10 @@ cumulative_forest_plot_server <- function(
     
     output$random_effects_variances <- renderTable(
       data.frame(
-        Model = c("With exclusions", "Original", "Modified"),
+        Model = c("Original", "With exclusions", "Modified"),
         "Random effects variance" = c(
-          ma_selected_excluded()$tau2,
           ma_selected_original()$tau2,
+          ma_selected_excluded()$tau2,
           ma_selected_modified()$tau2
         ),
         check.names = FALSE
