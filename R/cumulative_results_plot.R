@@ -13,12 +13,12 @@ cumulative_results_plot_ui <- function(id) {
       
       bslib::card(
         bslib::card_header("Original cumulative results plot"),
-        plotOutput(ns("cumulative_results_plot_original"))
+        uiOutput(ns("cumulative_results_plot_original"))
       ),
       
       bslib::card(
         bslib::card_header(p("Cumulative results plot with ", p("exclusions", style = "color:#CD00CD"))),
-        plotOutput(ns("cumulative_results_plot_excluded"))
+        uiOutput(ns("cumulative_results_plot_excluded"))
       ),
       
       bslib::layout_columns(
@@ -50,7 +50,7 @@ cumulative_results_plot_ui <- function(id) {
       
       bslib::card(
         bslib::card_header(p(p("Modified", style = "color:#8B6508"), "cumulative results plot")),
-        plotOutput(ns("cumulative_results_plot_modified"))
+        uiOutput(ns("cumulative_results_plot_modified"))
       ),
       
       col_widths = c(6, 6, 6, 6),
@@ -100,28 +100,46 @@ cumulative_results_plot_server <- function(
       )
     })
     
-    output$cumulative_results_plot_original <- renderPlot({
-      plot(
-        metafor::cumul(x = ma_selected_original()),
-        xlim = c(input$x_min, input$x_max),
-        ylim = c(0, input$y_max)
-      )
+    output$cumulative_results_plot_original <- renderUI({
+      if (ma_selected_original()$method == "SJ") {
+        renderPlot({
+          plot(
+            metafor::cumul(x = ma_selected_original()),
+            xlim = c(input$x_min, input$x_max),
+            ylim = c(0, input$y_max)
+          )
+        })
+      } else {
+        renderText("The cumulative results plot is only for random effects models.")
+      }
     })
     
-    output$cumulative_results_plot_excluded <- renderPlot({
-      plot(
-        metafor::cumul(x = ma_selected_excluded()),
-        xlim = c(input$x_min, input$x_max),
-        ylim = c(0, input$y_max)
-      )
+    output$cumulative_results_plot_excluded <- renderUI({
+      if (ma_selected_excluded()$method == "SJ") {
+        renderPlot({
+          plot(
+            metafor::cumul(x = ma_selected_excluded()),
+            xlim = c(input$x_min, input$x_max),
+            ylim = c(0, input$y_max)
+          )
+        })
+      } else {
+        renderText("The cumulative results plot is only for random effects models.")
+      }
     })
     
-    output$cumulative_results_plot_modified <- renderPlot({
-      plot(
-        metafor::cumul(x = ma_selected_modified()),
-        xlim = c(input$x_min, input$x_max),
-        ylim = c(0, input$y_max)
-      )
+    output$cumulative_results_plot_modified <- renderUI({
+      if (ma_selected_modified()$method == "SJ") {
+        renderPlot({
+          plot(
+            metafor::cumul(x = ma_selected_modified()),
+            xlim = c(input$x_min, input$x_max),
+            ylim = c(0, input$y_max)
+          )
+        })
+      } else {
+        renderText("The cumulative results plot is only for random effects models.")
+      }
     })
     
     return(

@@ -60,7 +60,7 @@ multiplots_ui <- function(id, title) {
       
       bslib::card(
         bslib::card_header("Cumulative results plot"),
-        plotOutput(ns("cumulative_results_plot"))
+        uiOutput(ns("cumulative_results_plot"))
       ),
       
       col_widths = rep(6, times = 9),
@@ -88,7 +88,7 @@ multiplots_ui <- function(id, title) {
 #' @param baujat_plot_axes List containing x- and y-axis values for the Baujat plot: "x_max" and "y_max".
 #' @param gosh GOSH object.
 #' @param qq_plot_axes List containing x- and y-axis values for the QQ plot: "axes_min" and "axes_max".
-#' @param labbe_plot_axes l'Abbe plot axes. Set to NULL to not draw a l'Abbe plot.
+#' @param labbe_plot_output l'Abbe plot axes and CI & PI inclusion. Set to NULL to not draw a l'Abbe plot.
 #' @param cumulative_results_plot_axes Cumulative results plot axes.
 #' @param study_variance Vector of labels for the studies for the original or modified data, containing study name, variance, random effects weight and fixed effect weight.
 multiplots_server <- function(
@@ -105,7 +105,7 @@ multiplots_server <- function(
     baujat_plot_axes,
     gosh,
     qq_plot_axes,
-    labbe_plot_axes,
+    labbe_plot_output,
     cumulative_results_plot_axes,
     study_variance
     ) {
@@ -281,7 +281,7 @@ multiplots_server <- function(
     )
     
     output$labbe_plot <- renderUI({
-      if (is.null(labbe_plot_axes)) {
+      if (is.null(labbe_plot_output)) {
         renderText(
           "There is no modified l'Abbe plot, because the plot shows arm-level data, which cannot be modified in this app."
         )
@@ -290,7 +290,10 @@ multiplots_server <- function(
           renderPlot(
             metafor::labbe(
               x = ma_selected_arm_level(),
-              lim = c(labbe_plot_axes$axes_min(), labbe_plot_axes$axes_max())
+              lim = c(labbe_plot_output$axes_min(), labbe_plot_output$axes_max()),
+              ci = labbe_plot_output$ci(),
+              pi = labbe_plot_output$pi() && effects_type() == "random",
+              legend = TRUE
             )
           )
         } else if (outcome_type() == "continuous") {
@@ -303,13 +306,18 @@ multiplots_server <- function(
       metafor::radial(ma_selected())
     })
     
-    output$cumulative_results_plot <- renderPlot({
-      plot(
-        metafor::cumul(x = ma_selected()),
-        xlim = c(cumulative_results_plot_axes$x_min(), cumulative_results_plot_axes$x_max()),
-        ylim = c(0, cumulative_results_plot_axes$y_max())
-      )
+    output$cumulative_results_plot <- renderUI({
+      if (ma_selected()$method == "SJ") {
+        renderPlot({
+          plot(
+            metafor::cumul(x = ma_selected()),
+            xlim = c(cumulative_results_plot_axes$x_min(), cumulative_results_plot_axes$x_max()),
+            ylim = c(0, cumulative_results_plot_axes$y_max())
+          )
+        })
+      } else {
+        renderText("The cumulative results plot is only for random effects models.")
+      }
     })
-    
   })
 }

@@ -26,19 +26,32 @@ labbe_plot_ui <- function(id) {
           
           numericInput(
             inputId = ns("axes_min"),
-            label = "x-axis min",
+            label = "Axes min",
             value = -26,
             step = 0.1
           ),
           
           numericInput(
             inputId = ns("axes_max"),
-            label = "x-axis max",
+            label = "Axes max",
             value = 14,
             step = 0.1
           ),
           
-          col_widths = c(6, 6)
+          checkboxInput(
+            inputId = ns("ci"),
+            label = "Confidence intervals",
+            value = TRUE
+          ),
+          
+          checkboxInput(
+            inputId = ns("pi"),
+            label = "Prediction intervals",
+            value = TRUE
+          ),
+          
+          col_widths = c(6, 6, 6, 6),
+          row_heights = c(2, 10)
         )
       ),
       
@@ -64,9 +77,11 @@ labbe_plot_ui <- function(id) {
 #' @param data_original Original dataset.
 #' @param data_excluded Dataset with exclusions.
 #' @param data_modified Modified_dataset.
-#' @return list of length 2:
+#' @return list of length 4:
 #'  - "axes_min": axes lower limit.
 #'  - "axes_max": axes upper limit.
+#'  - "ci": Inclusion of confidence intervals.
+#'  - "pi": Inclusion of prediction intervals.
 labbe_plot_server <- function(
     id,
     effects_type,
@@ -191,7 +206,13 @@ labbe_plot_server <- function(
     output$labbe_plot_original <- renderUI(
       if (outcome_type() == "binary") {
         renderPlot({
-          metafor::labbe(x = ma_selected_original(), lim = c(input$axes_min, input$axes_max))
+          metafor::labbe(
+            x = ma_selected_original(),
+            lim = c(input$axes_min, input$axes_max),
+            ci = input$ci,
+            pi = input$pi && effects_type() == "random",
+            legend = TRUE
+          )
         })
       } else if (outcome_type() == "continuous") {
         renderText("l'Abbe plot not currently implemented for continuous outcomes.")
@@ -201,7 +222,13 @@ labbe_plot_server <- function(
     output$labbe_plot_excluded <- renderUI(
       if (outcome_type() == "binary") {
         renderPlot({
-          metafor::labbe(x = ma_selected_excluded(), lim = c(input$axes_min, input$axes_max))
+          metafor::labbe(
+            x = ma_selected_excluded(),
+            lim = c(input$axes_min, input$axes_max),
+            ci = input$ci,
+            pi = input$pi && effects_type() == "random",
+            legend = TRUE
+          )
         })
       } else if (outcome_type() == "continuous") {
         renderText("l'Abbe plot not currently implemented for continuous outcomes.")
@@ -212,7 +239,9 @@ labbe_plot_server <- function(
     return(
       list(
         axes_min = reactive(input$axes_min),
-        axes_max = reactive(input$axes_max)
+        axes_max = reactive(input$axes_max),
+        ci = reactive(input$ci),
+        pi = reactive(input$pi)
       )
     )
   })
