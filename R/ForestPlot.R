@@ -1,5 +1,4 @@
 
-library(meta)
 library(metafor)
 
 
