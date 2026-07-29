@@ -353,8 +353,8 @@ function(input, output, session) {
     effect_sizes_modified = effect_sizes_modified
   )
   
-  #Axis limits are returned
-  labbe_plot_axes <- labbe_plot_server(
+  #Axis limits and inclusion of CIs and PIs are returned
+  labbe_plot_output <- labbe_plot_server(
     id = "labbe_plot",
     effects_type = reactive(input$effects_type),
     outcome_type = outcome_type,
@@ -392,7 +392,7 @@ function(input, output, session) {
     baujat_plot_axes = baujat_plot_axes,
     gosh = gosh$gosh_original,
     qq_plot_axes = qq_plot_axes,
-    labbe_plot_axes = labbe_plot_axes,
+    labbe_plot_output = labbe_plot_output,
     cumulative_results_plot_axes = cumulative_results_plot_axes,
     study_variance = study_variance_original
   )
@@ -411,7 +411,7 @@ function(input, output, session) {
     baujat_plot_axes = baujat_plot_axes,
     gosh = gosh$gosh_excluded,
     qq_plot_axes = qq_plot_axes,
-    labbe_plot_axes = labbe_plot_axes,
+    labbe_plot_output = labbe_plot_output,
     cumulative_results_plot_axes = cumulative_results_plot_axes,
     study_variance = study_variance_excluded
   )
@@ -430,7 +430,7 @@ function(input, output, session) {
     baujat_plot_axes = baujat_plot_axes,
     gosh = gosh$gosh_modified,
     qq_plot_axes = qq_plot_axes,
-    labbe_plot_axes = NULL,
+    labbe_plot_output = NULL,
     cumulative_results_plot_axes = cumulative_results_plot_axes,
     study_variance = study_variance_modified
   )
