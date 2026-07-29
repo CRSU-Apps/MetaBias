@@ -1,0 +1,217 @@
+#' UI for the l'Abbe plot module.
+#' 
+#' @param id Module ID.
+labbe_plot_ui <- function(id) {
+  
+  ns <- NS(id)
+  
+  bslib::nav_panel(
+    
+    title = "l'Abbe plot",
+    
+    bslib::layout_columns(
+      
+      bslib::card(
+        bslib::card_header("Original l'Abbe plot"),
+        plotOutput(ns("labbe_plot_original"))
+      ),
+      
+      bslib::card(
+        bslib::card_header(p("l'Abbe plot with ", p("exclusions", style = "color:#CD00CD"))),
+        plotOutput(ns("labbe_plot_excluded"))
+      ),
+      
+      bslib::card(
+        bslib::layout_columns(
+          
+          numericInput(
+            inputId = ns("axes_min"),
+            label = "x-axis min",
+            value = -26,
+            step = 0.1
+          ),
+          
+          numericInput(
+            inputId = ns("axes_max"),
+            label = "x-axis max",
+            value = 14,
+            step = 0.1
+          ),
+          
+          col_widths = c(6, 6)
+        )
+      ),
+      
+      bslib::card(
+        bslib::card_header(p(p("Modified", style = "color:#8B6508"), "l'Abbe plot")),
+        "There is no modified l'Abbe plot, because the plot shows arm-level data, which cannot be modified in this app."
+      ),
+      
+      col_widths = c(6, 6, 6, 6),
+      row_heights = c(5, 5)
+    )
+  )
+}
+
+
+
+
+#' Server for the l'Abbe plot module.
+#' 
+#' @param id Module ID.
+#' @param effects_type "fixed" or "random".
+#' @param outcome_type "binary" or "continuous".
+#' @param data_original Original dataset.
+#' @param data_excluded Dataset with exclusions.
+#' @param data_modified Modified_dataset.
+#' @return list of length 2:
+#'  - "axes_min": axes lower limit.
+#'  - "axes_max": axes upper limit.
+labbe_plot_server <- function(
+    id,
+    effects_type,
+    outcome_type,
+    data_original,
+    data_excluded,
+    data_modified
+) {
+  
+  moduleServer(id, function(input, output, session) {
+
+    #Find starting values for the axis limits
+    starting_limits <- reactive(
+      switch(
+        outcome_type(),
+        "binary" = {
+          group1 <- metafor::escalc(
+            measure = "PLO",
+            xi = R.2,
+            ni = N.2,
+            data = data_original()
+          )
+          group2 <- metafor::escalc(
+            measure = "PLO",
+            xi = R.1,
+            ni = N.1,
+            data = data_original()
+          )
+          return(c(min(c(group1$yi, group2$yi)), max(c(group1$yi, group2$yi))))
+        },
+        "continuous" = {
+          group1 <- metafor::escalc(
+            measure = "MN",
+            mi = Mean.2,
+            ni = N.2,
+            sdi = SD.2,
+            data = data_original()
+          )
+          group2 <- metafor::escalc(
+            measure = "MN",
+            mi = Mean.1,
+            ni = N.1,
+            sdi = SD.1,
+            data = data_original()
+          )
+          return(c(min(c(group1$yi, group2$yi)), max(c(group1$yi, group2$yi))))
+        }
+      )
+    )
+    
+    #Set starting values for the axis limits based on the data
+    observe({
+      updateNumericInput(
+        inputId = "axes_min",
+        value = Enlarge(starting_limits()[1], min_max = "min") |> round(digits = 1)
+      )
+      updateNumericInput(
+        inputId = "axes_max",
+        value = Enlarge(starting_limits()[2], min_max = "max") |> round(digits = 1)
+      )
+    })
+    
+    effects <- reactive(
+      switch(
+        effects_type(),
+        "fixed" = "EE",
+        "random" = "SJ"
+      )
+    )
+    
+    outcome_measure <- reactive(
+      switch(
+        outcome_type(),
+        "binary" = "OR",
+        "continuous" = "MD"
+      )
+    )
+    
+    #The model needs to be run on the data, not on the effect sizes, so that it contains arm-level information.
+    ma_selected_original <- reactive(
+      switch(
+        outcome_type(),
+        "binary" = metafor::rma(
+          measure = outcome_measure(),
+          ai = R.2,
+          n1i = N.2,
+          ci = R.1,
+          n2i = N.1,
+          method = effects(),
+          data = data_original()
+        ),
+        "continuous" = metafor::rma(
+          measure = outcome_measure(),
+          m1i = Mean.2,
+          n1i = N.2,
+          sd1i = SD.2,
+          m2i = Mean.1,
+          n2i = N.1,
+          sd2i = SD.1,
+          method = effects(),
+          data = data_original()
+        )
+      )
+    )
+    
+    ma_selected_excluded <- reactive(
+      switch(
+        outcome_type(),
+        "binary" = metafor::rma(
+          measure = outcome_measure(),
+          ai = R.2,
+          n1i = N.2,
+          ci = R.1,
+          n2i = N.1,
+          method = effects(),
+          data = data_excluded()
+        ),
+        "continuous" = metafor::rma(
+          measure = outcome_measure(),
+          m1i = Mean.2,
+          n1i = N.2,
+          sd1i = SD.2,
+          m2i = Mean.1,
+          n2i = N.1,
+          sd2i = SD.1,
+          method = effects(),
+          data = data_excluded()
+        )
+      )
+    )
+    
+    output$labbe_plot_original <- renderPlot({
+      metafor::labbe(x = ma_selected_original(), lim = c(input$axes_min, input$axes_max))
+    })
+    
+    output$labbe_plot_excluded <- renderPlot({
+      metafor::labbe(x = ma_selected_excluded(), lim = c(input$axes_min, input$axes_max))
+    })
+    
+    
+    return(
+      list(
+        axes_min = reactive(input$axes_min),
+        axes_max = reactive(input$axes_max)
+      )
+    )
+  })
+}

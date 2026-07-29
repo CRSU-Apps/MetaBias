@@ -32,7 +32,7 @@ function(input, output, session) {
     switch(
       outcome_type(),
       "binary" = metafor::escalc(
-        measure = outcome_measure(),
+        measure = "OR",
         ai = R.2,
         n1i = N.2,
         ci = R.1,
@@ -40,7 +40,7 @@ function(input, output, session) {
         data = data_original()
       ),
       "continuous" = metafor::escalc(
-        measure = outcome_measure(),
+        measure = "MD",
         m1i = Mean.2,
         n1i = N.2,
         sd1i = SD.2,
@@ -353,6 +353,31 @@ function(input, output, session) {
     effect_sizes_modified = effect_sizes_modified
   )
   
+  #Axis limits are returned
+  labbe_plot_axes <- labbe_plot_server(
+    id = "labbe_plot",
+    effects_type = reactive(input$effects_type),
+    outcome_type = outcome_type,
+    data_original = data_original,
+    data_excluded = data_excluded,
+    data_modified = data_modified
+  )
+  
+  galbraith_plot_server(
+    id = "galbraith_plot",
+    ma_selected_original = ma_selected_original,
+    ma_selected_excluded = ma_selected_excluded,
+    ma_selected_modified = ma_selected_modified
+  )
+  
+  #Axis limits are returned
+  cumulative_results_plot_axes <- cumulative_results_plot_server(
+    id = "cumulative_results_plot",
+    ma_selected_original = ma_selected_original,
+    ma_selected_excluded = ma_selected_excluded,
+    ma_selected_modified = ma_selected_modified
+  )
+  
   multiplots_server(
     id = "original_plots",
     data = data_original,
@@ -362,11 +387,13 @@ function(input, output, session) {
     ma_fixed = ma_fixed_original,
     ma_selected = ma_selected_original,
     forest_plot_output = forest_plot_output,
+    cumulative_output = cumulative_output,
     funnel_plot_output = funnel_plot_output,
     baujat_plot_axes = baujat_plot_axes,
     gosh = gosh$gosh_original,
     qq_plot_axes = qq_plot_axes,
-    cumulative_output = cumulative_output,
+    labbe_plot_axes = labbe_plot_axes,
+    cumulative_results_plot_axes = cumulative_results_plot_axes,
     study_variance = study_variance_original
   )
   
@@ -379,11 +406,13 @@ function(input, output, session) {
     ma_fixed = ma_fixed_excluded,
     ma_selected = ma_selected_excluded,
     forest_plot_output = forest_plot_output,
+    cumulative_output = cumulative_output,
     funnel_plot_output = funnel_plot_output,
     baujat_plot_axes = baujat_plot_axes,
     gosh = gosh$gosh_excluded,
     qq_plot_axes = qq_plot_axes,
-    cumulative_output = cumulative_output,
+    labbe_plot_axes = labbe_plot_axes,
+    cumulative_results_plot_axes = cumulative_results_plot_axes,
     study_variance = study_variance_excluded
   )
   
@@ -396,11 +425,13 @@ function(input, output, session) {
     ma_fixed = ma_fixed_modified,
     ma_selected = ma_selected_modified,
     forest_plot_output = forest_plot_output,
+    cumulative_output = cumulative_output,
     funnel_plot_output = funnel_plot_output,
     baujat_plot_axes = baujat_plot_axes,
     gosh = gosh$gosh_modified,
     qq_plot_axes = qq_plot_axes,
-    cumulative_output = cumulative_output,
+    labbe_plot_axes = NULL,
+    cumulative_results_plot_axes = cumulative_results_plot_axes,
     study_variance = study_variance_modified
   )
 

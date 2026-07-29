@@ -48,8 +48,23 @@ multiplots_ui <- function(id, title) {
         plotOutput(ns("langan_plot"))
       ),
       
-      col_widths = c(6, 6, 6, 6, 6, 6, 6),
-      row_heights = c(1, 1, 1, 1),
+      bslib::card(
+        bslib::card_header("l'Abbe plot"),
+        uiOutput(ns("labbe_plot"))
+      ),
+      
+      bslib::card(
+        bslib::card_header("Galbraith plot"),
+        plotOutput(ns("galbraith_plot"))
+      ),
+      
+      bslib::card(
+        bslib::card_header("Cumulative results plot"),
+        plotOutput(ns("cumulative_results_plot"))
+      ),
+      
+      col_widths = rep(6, times = 9),
+      row_heights = rep(1, times = 5),
       # max_height = "800px"
     )
   )
@@ -68,11 +83,13 @@ multiplots_ui <- function(id, title) {
 #' @param ma_fixed Fixed effects NMA results from the original, excluded or modified data.
 #' @param ma_selected Random or fixed effects NMA results from the original, excluded or modified data.
 #' @param forest_plot_output List containing x-axis values, colour, and weights for the forest plot: "x_min", "x_max", and "colour".
+#' @param cumulative_output List containing x-axis values, colour, and RoB ordering for the cumulative forest plot: "x_min", "x_max", "colour" and "order_by_rob". "colour" is the name of the RoB column in 'effect_sizes_selected', or NULL. "order_by_rob" is "none" for no ordering by RoB, "high" to order with high at the top, "low" to order with low at the top.
 #' @param funnel_plot_output List containing x-axis values and centring for the funnel plot: "x_min", "x_max", and "centre". "centre" takes the value 1 for centring at the treatment effect and 0 for centring at zero.
 #' @param baujat_plot_axes List containing x- and y-axis values for the Baujat plot: "x_max" and "y_max".
 #' @param gosh GOSH object.
 #' @param qq_plot_axes List containing x- and y-axis values for the QQ plot: "axes_min" and "axes_max".
-#' @param cumulative_output List containing x-axis values, colour, and RoB ordering for the cumulative forest plot: "x_min", "x_max", "colour" and "order_by_rob". "colour" is the name of the RoB column in 'effect_sizes_selected', or NULL. "order_by_rob" is "none" for no ordering by RoB, "high" to order with high at the top, "low" to order with low at the top.
+#' @param labbe_plot_axes l'Abbe plot axes. Set to NULL to not draw a l'Abbe plot.
+#' @param cumulative_results_plot_axes Cumulative results plot axes.
 #' @param study_variance Vector of labels for the studies for the original or modified data, containing study name, variance, random effects weight and fixed effect weight.
 multiplots_server <- function(
     id,
@@ -83,11 +100,13 @@ multiplots_server <- function(
     ma_fixed,
     ma_selected,
     forest_plot_output,
+    cumulative_output,
     funnel_plot_output,
     baujat_plot_axes,
     gosh,
     qq_plot_axes,
-    cumulative_output,
+    labbe_plot_axes,
+    cumulative_results_plot_axes,
     study_variance
     ) {
   
@@ -233,6 +252,59 @@ multiplots_server <- function(
         xpoints = NULL,
         ypoints = NULL,
         points = TRUE
+      )
+    })
+
+    ma_selected_arm_level <- reactive(
+      switch(
+        outcome_type(),
+        "binary" = metafor::rma(
+          measure = ma_selected()$measure,
+          ai = R.2,
+          n1i = N.2,
+          ci = R.1,
+          n2i = N.1,
+          method = ma_selected()$method,
+          data = data()
+        ),
+        "continuous" = metafor::rma(
+          measure = ma_selected()$measure,
+          m1i = Mean.2,
+          n1i = N.2,
+          sd1i = SD.2,
+          m2i = Mean.1,
+          n2i = N.1,
+          sd2i = SD.1,
+          method = ma_selected()$method,
+          data = data()
+        )
+      )
+    )
+    
+    output$labbe_plot <- renderUI({
+      if (is.null(labbe_plot_axes)) {
+        renderText(
+          "There is no modified l'Abbe plot, because the plot shows arm-level data, which cannot be modified in this app."
+        )
+      } else {
+        renderPlot(
+          metafor::labbe(
+            x = ma_selected_arm_level(),
+            lim = c(labbe_plot_axes$axes_min(), labbe_plot_axes$axes_max())
+          )
+        )
+      }
+    })
+    
+    output$galbraith_plot <- renderPlot({
+      metafor::radial(ma_selected())
+    })
+    
+    output$cumulative_results_plot <- renderPlot({
+      plot(
+        metafor::cumul(x = ma_selected()),
+        xlim = c(cumulative_results_plot_axes$x_min(), cumulative_results_plot_axes$x_max()),
+        ylim = c(0, cumulative_results_plot_axes$y_max())
       )
     })
     
