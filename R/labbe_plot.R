@@ -13,12 +13,12 @@ labbe_plot_ui <- function(id) {
       
       bslib::card(
         bslib::card_header("Original l'Abbe plot"),
-        plotOutput(ns("labbe_plot_original"))
+        uiOutput(ns("labbe_plot_original"))
       ),
       
       bslib::card(
         bslib::card_header(p("l'Abbe plot with ", p("exclusions", style = "color:#CD00CD"))),
-        plotOutput(ns("labbe_plot_excluded"))
+        uiOutput(ns("labbe_plot_excluded"))
       ),
       
       bslib::card(
@@ -137,20 +137,12 @@ labbe_plot_server <- function(
       )
     )
     
-    outcome_measure <- reactive(
-      switch(
-        outcome_type(),
-        "binary" = "OR",
-        "continuous" = "MD"
-      )
-    )
-    
     #The model needs to be run on the data, not on the effect sizes, so that it contains arm-level information.
     ma_selected_original <- reactive(
       switch(
         outcome_type(),
         "binary" = metafor::rma(
-          measure = outcome_measure(),
+          measure = "OR",
           ai = R.2,
           n1i = N.2,
           ci = R.1,
@@ -158,14 +150,13 @@ labbe_plot_server <- function(
           method = effects(),
           data = data_original()
         ),
+        #Enter dummy data for continuous, to avoid an error message
         "continuous" = metafor::rma(
-          measure = outcome_measure(),
-          m1i = Mean.2,
+          measure = "RR",
+          ai = Mean.2,
           n1i = N.2,
-          sd1i = SD.2,
-          m2i = Mean.1,
+          ci = Mean.1,
           n2i = N.1,
-          sd2i = SD.1,
           method = effects(),
           data = data_original()
         )
@@ -176,7 +167,7 @@ labbe_plot_server <- function(
       switch(
         outcome_type(),
         "binary" = metafor::rma(
-          measure = outcome_measure(),
+          measure = "OR",
           ai = R.2,
           n1i = N.2,
           ci = R.1,
@@ -184,27 +175,38 @@ labbe_plot_server <- function(
           method = effects(),
           data = data_excluded()
         ),
+        #Enter dummy data for continuous, to avoid an error message
         "continuous" = metafor::rma(
-          measure = outcome_measure(),
-          m1i = Mean.2,
+          measure = "RR",
+          ai = Mean.2,
           n1i = N.2,
-          sd1i = SD.2,
-          m2i = Mean.1,
+          ci = Mean.1,
           n2i = N.1,
-          sd2i = SD.1,
           method = effects(),
           data = data_excluded()
         )
       )
     )
     
-    output$labbe_plot_original <- renderPlot({
-      metafor::labbe(x = ma_selected_original(), lim = c(input$axes_min, input$axes_max))
-    })
+    output$labbe_plot_original <- renderUI(
+      if (outcome_type() == "binary") {
+        renderPlot({
+          metafor::labbe(x = ma_selected_original(), lim = c(input$axes_min, input$axes_max))
+        })
+      } else if (outcome_type() == "continuous") {
+        renderText("l'Abbe plot not currently implemented for continuous outcomes.")
+      }
+    )
     
-    output$labbe_plot_excluded <- renderPlot({
-      metafor::labbe(x = ma_selected_excluded(), lim = c(input$axes_min, input$axes_max))
-    })
+    output$labbe_plot_excluded <- renderUI(
+      if (outcome_type() == "binary") {
+        renderPlot({
+          metafor::labbe(x = ma_selected_excluded(), lim = c(input$axes_min, input$axes_max))
+        })
+      } else if (outcome_type() == "continuous") {
+        renderText("l'Abbe plot not currently implemented for continuous outcomes.")
+      }
+    )
     
     
     return(
