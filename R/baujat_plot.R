@@ -26,7 +26,7 @@ baujat_plot_ui <- function(id) {
         numericInput(
           inputId = ns("x_max"),
           label = "x-axis max",
-          min = 1,
+          min = 0.1,
           step = 0.1,
           value = 4
         ),
@@ -34,7 +34,7 @@ baujat_plot_ui <- function(id) {
         numericInput(
           inputId = ns("y_max"),
           label = "y-axis max",
-          min = 1,
+          min = 0.1,
           step = 0.1,
           value = 4
         ),
@@ -83,12 +83,12 @@ baujat_plot_server <- function(
     #Set starting values for the x-axis limits based on the data
     observe({
       updateNumericInput(
-        inputId = "baujat_plot_x_max",
-        value = max(baujat_object_original()$x) |> round(digits = 1) + 1,
+        inputId = "x_max",
+        value = Enlarge(max(baujat_object_original()$x), min_max = "max") |> round(digits = 1),
       )
       updateNumericInput(
-        inputId = "baujat_plot_y_max",
-        value = max(baujat_object_original()$y) |> round(digits = 1) + 1,
+        inputId = "y_max",
+        value = Enlarge(max(baujat_object_original()$y), min_max = "max") |> round(digits = 1),
       )
     })
     

@@ -85,11 +85,11 @@ funnel_plot_server <- function(
     observe({
       updateNumericInput(
         inputId = "x_min",
-        value = min(effect_sizes_original()$yi) |> round(digits = 1) - 1,
+        value = Enlarge(min(effect_sizes_original()$yi), min_max = "min") |> round(digits = 1),
       )
       updateNumericInput(
         inputId = "x_max",
-        value = max(effect_sizes_original()$yi) |> round(digits = 1) + 1,
+        value = Enlarge(max(effect_sizes_original()$yi), min_max = "max") |> round(digits = 1),
       )
     })
     
