@@ -259,7 +259,7 @@ multiplots_server <- function(
       switch(
         outcome_type(),
         "binary" = metafor::rma(
-          measure = ma_selected()$measure,
+          measure = "RR",
           ai = R.2,
           n1i = N.2,
           ci = R.1,
@@ -267,14 +267,13 @@ multiplots_server <- function(
           method = ma_selected()$method,
           data = data()
         ),
+        #Enter dummy data for continuous, to avoid an error message
         "continuous" = metafor::rma(
-          measure = ma_selected()$measure,
-          m1i = Mean.2,
+          measure = "RR",
+          ai = Mean.2,
           n1i = N.2,
-          sd1i = SD.2,
-          m2i = Mean.1,
+          ci = Mean.1,
           n2i = N.1,
-          sd2i = SD.1,
           method = ma_selected()$method,
           data = data()
         )
@@ -287,12 +286,16 @@ multiplots_server <- function(
           "There is no modified l'Abbe plot, because the plot shows arm-level data, which cannot be modified in this app."
         )
       } else {
-        renderPlot(
-          metafor::labbe(
-            x = ma_selected_arm_level(),
-            lim = c(labbe_plot_axes$axes_min(), labbe_plot_axes$axes_max())
+        if (outcome_type() == "binary") {
+          renderPlot(
+            metafor::labbe(
+              x = ma_selected_arm_level(),
+              lim = c(labbe_plot_axes$axes_min(), labbe_plot_axes$axes_max())
+            )
           )
-        )
+        } else if (outcome_type() == "continuous") {
+          renderText("l'Abbe plot not currently implemented for continuous outcomes.") 
+        }
       }
     })
     
