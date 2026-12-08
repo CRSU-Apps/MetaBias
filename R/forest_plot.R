@@ -72,7 +72,7 @@ forest_plot_ui <- function(id) {
 #' 
 #' @param id Module ID.
 #' @param data_original Original dataset.
-#' @param outcome_type "binary" or "continuous".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param effect_sizes_original Original effect sizes.
 #' @param effect_sizes_excluded Excluded effect sizes.
 #' @param effect_sizes_modified Modified effect sizes.
@@ -90,7 +90,7 @@ forest_plot_ui <- function(id) {
 forest_plot_server <- function(
     id,
     data_original,
-    outcome_type,
+    outcome_measure,
     effect_sizes_original,
     effect_sizes_excluded,
     effect_sizes_modified,
@@ -103,7 +103,7 @@ forest_plot_server <- function(
     ) {
  
   moduleServer(id, function(input, output, session) {
-    
+
     #Set starting values for the x-axis limits based on the data
     observe({
       updateNumericInput(
@@ -120,9 +120,10 @@ forest_plot_server <- function(
 
     transformation <- reactive(
       switch(
-        outcome_type(),
-        "binary" = exp,
-        "continuous" = NULL
+        outcome_measure,
+        "OR" = exp,
+        "RR" = exp,
+        "MD" = NULL
       )
     )
     
@@ -164,7 +165,7 @@ forest_plot_server <- function(
     output$forest_plot_original <- renderPlot({
       ForestPlot(
         effect_sizes = effect_sizes_original(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = "none",
         rob = rob(),
         x_limits = c(lower = input$x_min, upper = input$x_max),
@@ -175,7 +176,7 @@ forest_plot_server <- function(
     output$forest_plot_excluded <- renderPlot({
       ForestPlot(
         effect_sizes = effect_sizes_excluded(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = "none",
         rob = rob(),
         x_limits = c(lower = input$x_min, upper = input$x_max),
@@ -186,7 +187,7 @@ forest_plot_server <- function(
     output$forest_plot_modified <- renderPlot({
       ForestPlot(
         effect_sizes = effect_sizes_modified(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = "none",
         rob = rob(),
         x_limits = c(lower = input$x_min, upper = input$x_max),

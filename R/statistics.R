@@ -19,13 +19,13 @@ statistics_ui <- function(id) {
 #' Server for the statistics module.
 #' 
 #' @param id Module ID.
-#' @param outcome_type "binary" or "continuous".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param ma_selected_original Random or fixed effects NMA results from the original data.
 #' @param ma_selected_excluded Random or fixed effects NMA results from the excluded data.
 #' @param ma_selected_modified Random or fixed effects NMA results from the modified data.
 statistics_server <- function(
     id,
-    outcome_type,
+    outcome_measure,
     ma_selected_original,
     ma_selected_excluded,
     ma_selected_modified
@@ -47,9 +47,10 @@ statistics_server <- function(
     
     treatment_effect_text <- reactive(
       switch(
-        outcome_type(),
-        "binary" = "Pooled treatment effect (log odds ratio)",
-        "continuous" = "Pooled treatment effect"
+        outcome_measure(),
+        "OR" = "Pooled treatment effect (log odds ratio)",
+        "RR" = "Pooled treatment effect (log risk ratio)",
+        "MD" = "Pooled treatment effect"
       )
     )
     

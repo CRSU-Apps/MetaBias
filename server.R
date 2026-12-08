@@ -18,28 +18,38 @@ function(input, output, session) {
       return("continuous")
     }
   )
+
+  observe({
+    if (outcome_type() == "binary")
+      updateRadioButtons(
+        inputId = "select_outcome_measure",
+        choices = c("Odds ratio" = "OR", "Risk ratio" = "RR"),
+        selected = "OR"
+      )
+    else if (outcome_type() == "continuous") {
+      updateRadioButtons(
+        inputId = "select_outcome_measure",
+        choices = c("Mean difference" = "MD"),
+        selected = "MD"
+      )
+    }
+  })
   
-  outcome_measure <- reactive(
-    switch(
-      outcome_type(),
-      "binary" = "OR",
-      "continuous" = "MD"
-    )
-  )
+  outcome_measure <- reactive(input$select_outcome_measure)
   
   #Effect sizes for the original data
   effect_sizes_original <- reactive(
-    switch(
-      outcome_type(),
-      "binary" = metafor::escalc(
-        measure = "OR",
+    if (outcome_type() == "binary") {
+      metafor::escalc(
+        measure = outcome_measure(),
         ai = R.2,
         n1i = N.2,
         ci = R.1,
         n2i = N.1,
         data = data_original()
-      ),
-      "continuous" = metafor::escalc(
+      )
+    } else if (outcome_type() == "continuous") {
+      metafor::escalc(
         measure = "MD",
         m1i = Mean.2,
         n1i = N.2,
@@ -49,7 +59,7 @@ function(input, output, session) {
         sd2i = SD.1,
         data = data_original()
       )
-    )
+    }
   )
 
   #Exclude by name UI
@@ -139,12 +149,6 @@ function(input, output, session) {
     effect_sizes_original()[inclusions_row_index(), ]
   )
 
-  #' Returns the first argument if it is not null, otherwise returns the second argument.
-  #' This is the same as the purrr function %||%
-  DelayNull <- function(a, b) {
-    if (is.null(a)) {b} else {a}
-  }
-  
   #Modified effect sizes
   #The inputs don't exist for a moment when the app opens, and error messages are returned. Stop this from happening by using DelayNull().
   effect_sizes_modified <- reactive({
@@ -211,7 +215,7 @@ function(input, output, session) {
   #Modified random effects MA
   ma_random_modified <- reactive(
     metafor::rma(
-      measure = "OR",
+      measure = outcome_measure(),
       yi = yi,
       vi = vi,
       # method = "REML",
@@ -223,7 +227,7 @@ function(input, output, session) {
   #Modified fixed effects MA
   ma_fixed_modified <- reactive(
     metafor::rma(
-      measure = "OR",
+      measure = outcome_measure(),
       yi = yi,
       vi = vi,
       method = "EE",
@@ -278,7 +282,7 @@ function(input, output, session) {
 
   statistics_server(
     id = "statistics",
-    outcome_type = outcome_type,
+    outcome_measure = outcome_measure,
     ma_selected_original = ma_selected_original,
     ma_selected_excluded = ma_selected_excluded,
     ma_selected_modified = ma_selected_modified
@@ -288,7 +292,7 @@ function(input, output, session) {
   forest_plot_output <- forest_plot_server(
     id = "forest_plot",
     data_original = data_original,
-    outcome_type = outcome_type,
+    outcome_measure = outcome_measure,
     effect_sizes_original = effect_sizes_original,
     effect_sizes_excluded = effect_sizes_excluded,
     effect_sizes_modified = effect_sizes_modified,
@@ -303,7 +307,7 @@ function(input, output, session) {
   #x-axis limits and RoB information are returned
   cumulative_output <- cumulative_forest_plot_server(
     id = "cumulative_forest_plot",
-    outcome_type = outcome_type,
+    outcome_measure = outcome_measure,
     effects_type = reactive(input$effects_type),
     effect_sizes_original = effect_sizes_original,
     effect_sizes_excluded = effect_sizes_excluded,
@@ -357,6 +361,7 @@ function(input, output, session) {
   labbe_plot_output <- labbe_plot_server(
     id = "labbe_plot",
     effects_type = reactive(input$effects_type),
+    outcome_measure = outcome_measure,
     outcome_type = outcome_type,
     data_original = data_original,
     data_excluded = data_excluded,
@@ -381,7 +386,7 @@ function(input, output, session) {
   multiplots_server(
     id = "original_plots",
     data = data_original,
-    outcome_type = outcome_type,
+    outcome_measure = outcome_measure,
     effect_sizes_selected = effect_sizes_original,
     ma_random = ma_random_original,
     ma_fixed = ma_fixed_original,
@@ -400,7 +405,7 @@ function(input, output, session) {
   multiplots_server(
     id = "excluded_plots",
     data = data_excluded,
-    outcome_type = outcome_type,
+    outcome_measure = outcome_measure,
     effect_sizes_selected = effect_sizes_excluded,
     ma_random = ma_random_excluded,
     ma_fixed = ma_fixed_excluded,
@@ -419,7 +424,7 @@ function(input, output, session) {
   multiplots_server(
     id = "modified_plots",
     data = data_modified,
-    outcome_type = outcome_type,
+    outcome_measure = outcome_measure,
     effect_sizes_selected = effect_sizes_modified,
     ma_random = ma_random_modified,
     ma_fixed = ma_fixed_modified,
@@ -437,7 +442,7 @@ function(input, output, session) {
 
   heterogeneity_models_server(
     id = "heterogeneity_models",
-    outcome_type = outcome_type,
+    outcome_measure = outcome_measure,
     effect_sizes_original = effect_sizes_original,
     effect_sizes_excluded = effect_sizes_excluded,
     effect_sizes_modified = effect_sizes_modified,
@@ -451,7 +456,7 @@ function(input, output, session) {
 
   het_models_individual_server(
     id = "het_models_individual",
-    outcome_type = outcome_type,
+    outcome_measure = outcome_measure,
     inclusions_row_index = inclusions_row_index,
     effect_sizes_original = effect_sizes_original,
     effect_sizes_modified = effect_sizes_modified,
@@ -460,5 +465,11 @@ function(input, output, session) {
     ma_random_original = ma_random_original,
     ma_random_modified = ma_random_modified
   )
+  
+  #' Returns the first argument if it is not null, otherwise returns the second argument.
+  #' This is the same as the purrr function %||%
+  DelayNull <- function(a, b) {
+    if (is.null(a)) {b} else {a}
+  }
   
 }
