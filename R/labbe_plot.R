@@ -68,11 +68,11 @@ labbe_plot_ui <- function(id) {
 
 
 
-
 #' Server for the l'Abbe plot module.
 #' 
 #' @param id Module ID.
 #' @param effects_type "fixed" or "random".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param outcome_type "binary" or "continuous".
 #' @param data_original Original dataset.
 #' @param data_excluded Dataset with exclusions.
@@ -85,6 +85,7 @@ labbe_plot_ui <- function(id) {
 labbe_plot_server <- function(
     id,
     effects_type,
+    outcome_measure,
     outcome_type,
     data_original,
     data_excluded,
@@ -94,43 +95,43 @@ labbe_plot_server <- function(
   moduleServer(id, function(input, output, session) {
 
     #Find starting values for the axis limits
-    starting_limits <- reactive(
-      switch(
-        outcome_type(),
-        "binary" = {
-          group1 <- metafor::escalc(
-            measure = "PLO",
-            xi = R.2,
-            ni = N.2,
-            data = data_original()
-          )
-          group2 <- metafor::escalc(
-            measure = "PLO",
-            xi = R.1,
-            ni = N.1,
-            data = data_original()
-          )
-          return(c(min(c(group1$yi, group2$yi)), max(c(group1$yi, group2$yi))))
-        },
-        "continuous" = {
-          group1 <- metafor::escalc(
-            measure = "MN",
-            mi = Mean.2,
-            ni = N.2,
-            sdi = SD.2,
-            data = data_original()
-          )
-          group2 <- metafor::escalc(
-            measure = "MN",
-            mi = Mean.1,
-            ni = N.1,
-            sdi = SD.1,
-            data = data_original()
-          )
-          return(c(min(c(group1$yi, group2$yi)), max(c(group1$yi, group2$yi))))
-        }
-      )
-    )
+    starting_limits <- reactive({
+      if (is.element(outcome_type(), c("binary"))) {
+        group_measure <- switch(
+          outcome_measure(),
+          "OR" = "PLO",
+          "RR" = "PLN"
+        )
+        group1 <- metafor::escalc(
+          measure = group_measure,
+          xi = R.2,
+          ni = N.2,
+          data = data_original()
+        )
+        group2 <- metafor::escalc(
+          measure = group_measure,
+          xi = R.1,
+          ni = N.1,
+          data = data_original()
+        )
+      } else if (outcome_type() == "continuous") {
+        group1 <- metafor::escalc(
+          measure = "MN",
+          mi = Mean.2,
+          ni = N.2,
+          sdi = SD.2,
+          data = data_original()
+        )
+        group2 <- metafor::escalc(
+          measure = "MN",
+          mi = Mean.1,
+          ni = N.1,
+          sdi = SD.1,
+          data = data_original()
+        )
+      }
+      return(c(min(c(group1$yi, group2$yi)), max(c(group1$yi, group2$yi))))
+    })
     
     #Set starting values for the axis limits based on the data
     observe({
@@ -154,19 +155,19 @@ labbe_plot_server <- function(
     
     #The model needs to be run on the data, not on the effect sizes, so that it contains arm-level information.
     ma_selected_original <- reactive(
-      switch(
-        outcome_type(),
-        "binary" = metafor::rma(
-          measure = "OR",
+      if (is.element(outcome_measure(), c("OR", "RR"))) {
+        metafor::rma(
+          measure = outcome_measure(),
           ai = R.2,
           n1i = N.2,
           ci = R.1,
           n2i = N.1,
           method = effects(),
           data = data_original()
-        ),
+        )
+      } else if (outcome_measure() == "MD") {  
         #Enter dummy data for continuous, to avoid an error message
-        "continuous" = metafor::rma(
+        metafor::rma(
           measure = "RR",
           ai = Mean.2,
           n1i = N.2,
@@ -175,23 +176,23 @@ labbe_plot_server <- function(
           method = effects(),
           data = data_original()
         )
-      )
+      }
     )
     
     ma_selected_excluded <- reactive(
-      switch(
-        outcome_type(),
-        "binary" = metafor::rma(
-          measure = "OR",
+      if (is.element(outcome_measure(), c("OR", "RR"))) {
+        metafor::rma(
+          measure = outcome_measure(),
           ai = R.2,
           n1i = N.2,
           ci = R.1,
           n2i = N.1,
           method = effects(),
           data = data_excluded()
-        ),
+        )
+      } else if (outcome_measure() == "MD") {  
         #Enter dummy data for continuous, to avoid an error message
-        "continuous" = metafor::rma(
+        metafor::rma(
           measure = "RR",
           ai = Mean.2,
           n1i = N.2,
@@ -200,11 +201,11 @@ labbe_plot_server <- function(
           method = effects(),
           data = data_excluded()
         )
-      )
+      }
     )
     
     output$labbe_plot_original <- renderUI(
-      if (outcome_type() == "binary") {
+      if (is.element(outcome_measure(), c("OR", "RR"))) {
         renderPlot({
           metafor::labbe(
             x = ma_selected_original(),
@@ -214,13 +215,13 @@ labbe_plot_server <- function(
             legend = TRUE
           )
         })
-      } else if (outcome_type() == "continuous") {
+      } else if (outcome_measure() == "MD") {
         renderText("l'Abbe plot not currently implemented for continuous outcomes.")
       }
     )
     
     output$labbe_plot_excluded <- renderUI(
-      if (outcome_type() == "binary") {
+      if (is.element(outcome_measure(), c("OR", "RR"))) {
         renderPlot({
           metafor::labbe(
             x = ma_selected_excluded(),
@@ -230,7 +231,7 @@ labbe_plot_server <- function(
             legend = TRUE
           )
         })
-      } else if (outcome_type() == "continuous") {
+      } else if (outcome_measure() == "MD") {
         renderText("l'Abbe plot not currently implemented for continuous outcomes.")
       }
     )

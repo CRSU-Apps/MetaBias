@@ -67,7 +67,7 @@ het_models_individual_ui <- function(id) {
 #' Server for the heterogeneity models module.
 #' 
 #' @param id Module ID.
-#' @param outcome_type "binary" or "continuous".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param inclusions_row_index Row index in 'effect_sizes_original' or '_modified' of studies to include.
 #' @param effect_sizes_original Original effect sizes.
 #' @param effect_sizes_modified Modified effect sizes.
@@ -81,7 +81,7 @@ het_models_individual_ui <- function(id) {
 #'  - 'modified': Model weights for the modified data.
 het_models_individual_server <- function(
     id,
-    outcome_type,
+    outcome_measure,
     inclusions_row_index,
     effect_sizes_original,
     effect_sizes_modified,
@@ -154,14 +154,6 @@ het_models_individual_server <- function(
       effect_sizes_selected()[inclusions_row_index(), ]
     )
     
-    outcome_measure <- reactive(
-      switch(
-        outcome_type(),
-        "binary" = "OR",
-        "continuous" = "MD"
-      )
-    )
-    
     ma_fixed_exclusions <- reactive(
       metafor::rma(
         measure = outcome_measure(),
@@ -200,7 +192,7 @@ het_models_individual_server <- function(
     output$forest_plot_selected <- renderPlot({
       ModelsForestPlot(
         results = results_selected(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         x_axis_limits = c(lower = input$x_min, upper = input$x_max)
       )
     })

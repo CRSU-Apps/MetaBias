@@ -17,6 +17,13 @@ bslib::page_fillable(
         selected = "random"
       ),
       
+      # uiOutput(outputId = "select_outcome_measure"),
+      radioButtons(
+        inputId = "select_outcome_measure",
+        label = "Outcome measure",
+        choices = c("Odds ratio" = "OR", "Risk ratio" = "RR")
+      ),
+
       h4("Exclude", style = "color:#CD00CD"),
       
       bslib::accordion_panel(

@@ -59,7 +59,7 @@ heterogeneity_models_ui <- function(id) {
 #' Server for the heterogeneity models module.
 #' 
 #' @param id Module ID.
-#' @param outcome_type "binary" or "continuous".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param effect_sizes_original Original effect sizes.
 #' @param effect_sizes_excluded excluded effect sizes.
 #' @param effect_sizes_modified Modified effect sizes.
@@ -71,7 +71,7 @@ heterogeneity_models_ui <- function(id) {
 #' @param ma_random_modified Random effects NMA results from the modified data.
 heterogeneity_models_server <- function(
     id,
-    outcome_type,
+    outcome_measure,
     effect_sizes_original,
     effect_sizes_excluded,
     effect_sizes_modified,
@@ -179,7 +179,7 @@ heterogeneity_models_server <- function(
     output$forest_plot_original <- renderPlot({
       ModelsForestPlot(
         results = results_original(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         x_axis_limits = c(lower = input$x_min, upper = input$x_max)
       )
     })
@@ -187,7 +187,7 @@ heterogeneity_models_server <- function(
     output$forest_plot_excluded <- renderPlot({
       ModelsForestPlot(
         results = results_excluded(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         x_axis_limits = c(lower = input$x_min, upper = input$x_max)
       )
     })
@@ -195,7 +195,7 @@ heterogeneity_models_server <- function(
     output$forest_plot_modified <- renderPlot({
       ModelsForestPlot(
         results = results_modified(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         x_axis_limits = c(lower = input$x_min, upper = input$x_max)
       )
     })

@@ -77,7 +77,7 @@ multiplots_ui <- function(id, title) {
 #' 
 #' @param id Module ID.
 #' @param data Original or modified dataset with studies excluded.
-#' @param outcome_type "binary" or "continuous".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param effect_sizes_selected Effect sizes from the original, excluded or modified data.
 #' @param ma_random Random effects NMA results from the original, excluded or modified data.
 #' @param ma_fixed Fixed effects NMA results from the original, excluded or modified data.
@@ -94,7 +94,7 @@ multiplots_ui <- function(id, title) {
 multiplots_server <- function(
     id,
     data,
-    outcome_type,
+    outcome_measure,
     effect_sizes_selected,
     ma_random,
     ma_fixed,
@@ -114,9 +114,10 @@ multiplots_server <- function(
     
     transformation <- reactive(
       switch(
-        outcome_type(),
-        "binary" = exp,
-        "continuous" = NULL
+        outcome_measure(),
+        "OR" = exp,
+        "RR" = exp,
+        "MD" = NULL
       )
     )
     
@@ -137,7 +138,7 @@ multiplots_server <- function(
     output$forest_plot <- renderPlot({
       ForestPlot(
         effect_sizes = effect_sizes_selected(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = "none",
         rob = rob(),
         x_limits = c(lower = forest_plot_output$x_min(), upper = forest_plot_output$x_max()),
@@ -148,7 +149,7 @@ multiplots_server <- function(
     cumulative_effect_sizes <- reactive(
       CumulativeEffectSizes(
         effect_sizes = effect_sizes_selected(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = effects_type(),
         order_by_rob = cumulative_output$order_by_rob()
       )
@@ -157,7 +158,7 @@ multiplots_server <- function(
     output$cumulative_plot <- renderPlot({
       ForestPlot(
         effect_sizes = cumulative_effect_sizes(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = effects_type(),
         rob = cumulative_output$colour(),
         x_limits = c(lower = cumulative_output$x_min(), upper = cumulative_output$x_max())
@@ -256,19 +257,19 @@ multiplots_server <- function(
     })
 
     ma_selected_arm_level <- reactive(
-      switch(
-        outcome_type(),
-        "binary" = metafor::rma(
-          measure = "RR",
+      if (is.element(outcome_measure(), c("OR", "RR"))) {
+        metafor::rma(
+          measure = outcome_measure(),
           ai = R.2,
           n1i = N.2,
           ci = R.1,
           n2i = N.1,
           method = ma_selected()$method,
           data = data()
-        ),
+        )
+      } else if (outcome_measure() == "MD") {
         #Enter dummy data for continuous, to avoid an error message
-        "continuous" = metafor::rma(
+        metafor::rma(
           measure = "RR",
           ai = Mean.2,
           n1i = N.2,
@@ -277,7 +278,7 @@ multiplots_server <- function(
           method = ma_selected()$method,
           data = data()
         )
-      )
+      }
     )
     
     output$labbe_plot <- renderUI({
@@ -286,7 +287,7 @@ multiplots_server <- function(
           "There is no modified l'Abbe plot, because the plot shows arm-level data, which cannot be modified in this app."
         )
       } else {
-        if (outcome_type() == "binary") {
+        if (is.element(outcome_measure(), c("OR", "RR"))) {
           renderPlot(
             metafor::labbe(
               x = ma_selected_arm_level(),
@@ -296,7 +297,7 @@ multiplots_server <- function(
               legend = TRUE
             )
           )
-        } else if (outcome_type() == "continuous") {
+        } else if (outcome_measure() == "MD") {
           renderText("l'Abbe plot not currently implemented for continuous outcomes.") 
         }
       }

@@ -60,7 +60,7 @@ cumulative_forest_plot_ui <- function(id) {
         plotOutput(ns("cumulative_forest_plot_modified"))
       ),
       
-      col_widths = c(6, 6, 6, 6),
+      col_widths = c(6, 6, 6, 6)
       # row_heights = c(10, 1)
     )
   )
@@ -72,7 +72,7 @@ cumulative_forest_plot_ui <- function(id) {
 #' Server for the cumulative forest plot module.
 #' 
 #' @param id Module ID.
-#' @param outcome_type "binary" or "continuous".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param effects_type "fixed" or "random".
 #' @param effect_sizes_original Original effect sizes.
 #' @param effect_sizes_excluded excluded effect sizes.
@@ -87,7 +87,7 @@ cumulative_forest_plot_ui <- function(id) {
 #'  - order_by_rob: "none" for no ordering by RoB, "high" to order with high at the top, "low" to order with low at the top.
 cumulative_forest_plot_server <- function(
     id,
-    outcome_type,
+    outcome_measure,
     effects_type,
     effect_sizes_original,
     effect_sizes_excluded,
@@ -102,7 +102,7 @@ cumulative_forest_plot_server <- function(
     cumulative_effect_sizes_original <- reactive(
       CumulativeEffectSizes(
         effect_sizes = effect_sizes_original(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = effects_type(),
         order_by_rob = input$order_by_rob
       )
@@ -111,7 +111,7 @@ cumulative_forest_plot_server <- function(
     cumulative_effect_sizes_excluded <- reactive(
       CumulativeEffectSizes(
         effect_sizes = effect_sizes_excluded(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = effects_type(),
         order_by_rob = input$order_by_rob
       )
@@ -120,7 +120,7 @@ cumulative_forest_plot_server <- function(
     cumulative_effect_sizes_modified <- reactive(
       CumulativeEffectSizes(
         effect_sizes = effect_sizes_modified(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = effects_type(),
         order_by_rob = input$order_by_rob
       )
@@ -144,7 +144,7 @@ cumulative_forest_plot_server <- function(
     output$cumulative_forest_plot_original <- renderPlot({
       ForestPlot(
         effect_sizes = cumulative_effect_sizes_original(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = effects_type(),
         rob = rob(),
         x_limits = c(lower = input$x_min, upper = input$x_max)
@@ -154,7 +154,7 @@ cumulative_forest_plot_server <- function(
     output$cumulative_forest_plot_excluded <- renderPlot({
       ForestPlot(
         effect_sizes = cumulative_effect_sizes_excluded(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = effects_type(),
         rob = rob(),
         x_limits = c(lower = input$x_min, upper = input$x_max)
@@ -164,7 +164,7 @@ cumulative_forest_plot_server <- function(
     output$cumulative_forest_plot_modified <- renderPlot({
       ForestPlot(
         effect_sizes = cumulative_effect_sizes_modified(),
-        outcome_type = outcome_type(),
+        outcome_measure = outcome_measure(),
         cumulative = effects_type(),
         rob = rob(),
         x_limits = c(lower = input$x_min, upper = input$x_max)

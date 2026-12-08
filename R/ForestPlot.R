@@ -5,13 +5,13 @@ library(metafor)
 #' Creates a forest plot for pairwise MA which can be standard or cumulative. The standard one contains fixed and random effects pooled results. Colours can be applied and the rows can be sorted by risk of bias.
 #'
 #' @param effect_sizes Effect sizes from metafor::escalc().
-#' @param outcome_type "binary" or "continuous".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param culumative "none" for standard forest plot, "fixed" for cumulative fixed effects, "random" for cumulative random effects. Defaults to "none".
 #' @param rob Name of column in 'effect_sizes' containing risk of bias values (1 = low risk, 2 = medium, 3 = high). If present, studies are coloured as green, amber, and red. Defaults to NULL.
 #' @param x_limits Named vector of x-axis limits with names "lower" and "upper", to override the default. Defaults to NULL.
 #' @param weights Optional list containing vectors of weights. The name of each list element goes in the header. Defaults to NULL.
 #' @return Forest plot.
-ForestPlot <- function(effect_sizes, outcome_type, cumulative = "none", rob = NULL, x_limits = NULL, weights = NULL) {
+ForestPlot <- function(effect_sizes, outcome_measure, cumulative = "none", rob = NULL, x_limits = NULL, weights = NULL) {
 
   # par(family = "Consolas")
   
@@ -38,9 +38,10 @@ ForestPlot <- function(effect_sizes, outcome_type, cumulative = "none", rob = NU
   }
   
   x_label <- switch(
-    as.character(outcome_type),
-    "continuous" = "Mean difference",
-    "binary" = "Odds ratio"
+    outcome_measure,
+    "MD" = "Mean difference",
+    "OR" = "Odds ratio",
+    "RR" = "Risk ratio"
   )
   
   x_width <- x_limits["upper"] - x_limits["lower"]
@@ -59,12 +60,11 @@ ForestPlot <- function(effect_sizes, outcome_type, cumulative = "none", rob = NU
   right_margin <- nchar(outcome_label)
   right_margin <- ceiling(margin_factor * right_margin)
   
-  left_margin <- switch(
-    cumulative,
-    "none" = max(nchar(effect_sizes$Study)) + 1,
-    "fixed" = max(c(nchar(effect_sizes$Study), nchar("Fixed effect"))),
-    "random" = max(c(nchar(effect_sizes$Study), nchar("Random effects")))
-  )
+  if (is.element(cumulative, c("none", "random"))) {
+    left_margin <- max(c(nchar(effect_sizes$Study), nchar("Random effects")))
+  } else if (cumulative == "fixed") {
+    left_margin <- max(c(nchar(effect_sizes$Study), nchar("Fixed effect")))
+  }
   if (!is.null(weights)) {
     left_margin <- left_margin + 10
   }
@@ -88,9 +88,9 @@ ForestPlot <- function(effect_sizes, outcome_type, cumulative = "none", rob = NU
   
   #Define the ticks and labels for the x-axis
   x_ticks <- .FindXTicks(lower = x_limits[1], upper = x_limits[2])
-  if (outcome_type == "binary") {
+  if (is.element(outcome_measure, c("OR", "RR"))) {
     x_labels <- signif(exp(x_ticks), digits = 1)
-  } else if (outcome_type == "continuous") {
+  } else if (outcome_measure == "MD") {
     x_labels <- x_ticks
   }
   
@@ -190,7 +190,7 @@ ForestPlot <- function(effect_sizes, outcome_type, cumulative = "none", rob = NU
     x_text_position = x_text_position,
     y_position = n_studies,
     study = effect_sizes$Study[n_studies],
-    outcome_type = outcome_type,
+    outcome_measure = outcome_measure,
     line_type = "line",
     colour = effect_sizes[n_studies, "colour"]
   )
@@ -201,7 +201,7 @@ ForestPlot <- function(effect_sizes, outcome_type, cumulative = "none", rob = NU
       x_text_position = x_text_position,
       y_position = row,
       study = effect_sizes$Study[row],
-      outcome_type = outcome_type,
+      outcome_measure = outcome_measure,
       colour = effect_sizes[row, "colour"],
       line_type = line_type,
       prediction_interval = cumulative == "random"
@@ -225,12 +225,6 @@ ForestPlot <- function(effect_sizes, outcome_type, cumulative = "none", rob = NU
     )
   }
   
-  outcome_measure <- switch(
-    outcome_type,
-    "binary" = "OR",
-    "continuous" = "MD"
-  )
-
   #Pooled treatment effects and confidence intervals
   if (cumulative == "none") {
     for (effects in c("EE", "SJ")) {
@@ -257,7 +251,7 @@ ForestPlot <- function(effect_sizes, outcome_type, cumulative = "none", rob = NU
         x_text_position = x_text_position,
         y_position = ifelse(effects == "EE", -1, -2),
         study = "pooled",
-        outcome_type = outcome_type,
+        outcome_measure = outcome_measure,
         colour = "black",
         line_type = "diamond",
         prediction_interval = effects == "SJ"
@@ -332,12 +326,12 @@ FindStartingXLimits <- function(effect_sizes) {
 #' @param x_text_position x co-ordinate for the effect size and confidence interval text.
 #' @param y_position y co-ordinate for the confidence interval.
 #' @param study Study.
-#' @param outcome_type "binary" or "continuous".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param colour Colour.
 #' @param line_type "line" or "diamond". Defaults to "line".
 #' @param prediction_interval Set to TRUE to include prediction intervals. Defaults to FALSE.
 #' @param ci_limit_height Height of the vertical lines at the end of the confidence intervals. Defaults to 0.3.
-.AddConfidenceInterval <- function(effect_sizes, x_text_position, y_position, study, outcome_type, line_type = "line", colour, prediction_interval = FALSE, ci_limit_height = 0.3) {
+.AddConfidenceInterval <- function(effect_sizes, x_text_position, y_position, study, outcome_measure, line_type = "line", colour, prediction_interval = FALSE, ci_limit_height = 0.3) {
 
   row <- which(effect_sizes$Study == study)
   
@@ -423,7 +417,7 @@ FindStartingXLimits <- function(effect_sizes) {
   point_estimate <- effect_sizes$yi[row]
   ci_lower <- effect_sizes$yi[row] - 1.96 * sqrt(effect_sizes$vi[row])
   ci_upper <- effect_sizes$yi[row] + 1.96 * sqrt(effect_sizes$vi[row])
-  if (outcome_type == "binary") {
+  if (is.element(outcome_measure, c("OR", "RR"))) {
     point_estimate <- exp(point_estimate)
     ci_lower <- exp(ci_lower)
     ci_upper <- exp(ci_upper)
@@ -473,11 +467,11 @@ FindStartingXLimits <- function(effect_sizes) {
 #' Replace study-level treatment effects and variances with pooled treatment effects and variances from sequential meta-analyses, to create a dataset in the same format as the original.
 #' 
 #' @param effect_sizes Effect sizes from metafor::escalc().
-#' @param outcome_type "binary" or "continuous".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param culumative "none" for standard forest plot, "fixed" for cumulative fixed effects, "random" for cumulative random effects. Defaults to "none".
 #' @param order_by_rob "none" for no ordering by RoB, "high" to order with high at the top, "low" to order with low at the top. Defaults to "none".
 #' @return Data frame in the same format as 'effect_sizes' except containing output from cumulative meta-analyses.
-CumulativeEffectSizes <- function(effect_sizes, outcome_type, cumulative, order_by_rob = "none") {
+CumulativeEffectSizes <- function(effect_sizes, outcome_measure, cumulative, order_by_rob = "none") {
   n_studies <- length(effect_sizes$Study)
 
   #Order by rob if requested
@@ -494,11 +488,6 @@ CumulativeEffectSizes <- function(effect_sizes, outcome_type, cumulative, order_
   effect_sizes_cumul$pi_lower <- NA
   effect_sizes_cumul$pi_upper <- NA
   method <- .SetMethod(effects_type = cumulative)
-  outcome_measure <- switch(
-    outcome_type,
-    "binary" =  "OR",
-    "continuous" = "MD"
-  )
   for (row in 2:n_studies) {
     model_cumul <- metafor::rma(
       measure = outcome_measure,

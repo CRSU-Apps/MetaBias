@@ -2,10 +2,10 @@
 #' Creates a forest plot for pairwise MA which can be standard or cumulative. The standard one contains fixed and random effects pooled results. Colours can be applied and the rows can be sorted by risk of bias. The function does not match colours to risk of bias, so this should be done in advance.
 #'
 #' @param results Data frame containing the columns 'model', 'treatment_effect', 'ci_lower', 'ci_upper', 'pi_lower' and 'pi_upper'. The last two can be NA.
-#' @param outcome_type "binary" or "continuous".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param x_axis_limits Named vector of x-axis limits with names "lower" and "upper", to override the default. Defaults to NULL.
 #' @return Forest plot of different model results.
-ModelsForestPlot <- function(results, outcome_type, x_axis_limits = NULL) {
+ModelsForestPlot <- function(results, outcome_measure, x_axis_limits = NULL) {
   
   n_models <- length(results$model)
   
@@ -18,9 +18,10 @@ ModelsForestPlot <- function(results, outcome_type, x_axis_limits = NULL) {
   increment <- .FindModelsXLimits(results)["increment"]
   
   x_label <- switch(
-    outcome_type,
-    "continuous" = "Mean difference",
-    "binary" = "Odds ratio"
+    outcome_measure,
+    "MD" = "Mean difference",
+    "OR" = "Odds ratio",
+    "RR" = "Risk ratio"
   )
   outcome_label <- paste0(x_label, "  (95% CI)  [95% PI]")
   
@@ -58,9 +59,9 @@ ModelsForestPlot <- function(results, outcome_type, x_axis_limits = NULL) {
   
   #Define the ticks and labels for the x-axis
   x_ticks <- seq(from = x_limits["lower"], to = x_limits["upper"], by = increment)
-  if (outcome_type == "binary") {
+  if (is.element(outcome_measure, c("OR", "RR"))) {
     x_labels <- signif(exp(x_ticks), digits = 2)
-  } else if (outcome_type == "continuous") {
+  } else if (outcome_measure == "MD") {
     x_labels <- x_ticks
   }
   
@@ -132,7 +133,7 @@ ModelsForestPlot <- function(results, outcome_type, x_axis_limits = NULL) {
       x_text_position = x_text_position,
       y_position = row,
       model = results$model[row],
-      outcome_type = outcome_type,
+      outcome_measure = outcome_measure,
       ci_limit_height = 0.1
     )
   }
@@ -177,9 +178,9 @@ ModelsForestPlot <- function(results, outcome_type, x_axis_limits = NULL) {
 #' @param x_text_position x co-ordinate for the effect size and confidence interval text.
 #' @param y_position y co-ordinate for the confidence interval.
 #' @param model Model.
-#' @param outcome_type "binary" or "continuous".
+#' @param outcome_measure "OR" or "RR" (binary), or "MD" (continuous).
 #' @param ci_limit_height Height of the vertical lines at the end of the confidence intervals. Defaults to 0.3.
-.AddModelConfidenceInterval <- function(results, x_text_position, y_position, model, outcome_type, ci_limit_height = 0.3) {
+.AddModelConfidenceInterval <- function(results, x_text_position, y_position, model, outcome_measure, ci_limit_height = 0.3) {
 
   row <- which(results$model == model)
   prediction_interval <- !is.na(results$pi_lower[row]) && !is.na(results$pi_upper[row])
@@ -230,7 +231,7 @@ ModelsForestPlot <- function(results, outcome_type, x_axis_limits = NULL) {
   point_estimate <- results$treatment_effect[row]
   ci_lower <- results$ci_lower[row]
   ci_upper <- results$ci_upper[row]
-  if (outcome_type == "binary") {
+  if (is.element(outcome_measure, c("OR", "RR"))) {
     point_estimate <- exp(point_estimate)
     ci_lower <- exp(ci_lower)
     ci_upper <- exp(ci_upper)
